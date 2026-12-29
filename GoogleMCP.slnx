@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GoogleMCP.Core/GoogleMCP.Core.csproj" />
+    <Project Path="src/GoogleMCP.App/GoogleMCP.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GoogleMCP.Core.Tests/GoogleMCP.Core.Tests.csproj" />
+  </Folder>
+</Solution>

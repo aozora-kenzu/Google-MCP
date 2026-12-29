@@ -1,0 +1,113 @@
+name: Release Portable
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Extract and validate release notes from CHANGELOG.md
+        shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $tag = $env:TAG_NAME
+          if ([string]::IsNullOrWhiteSpace($tag) -or $tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "Invalid release tag format '$tag'. Expected SemVer tag like v1.0.0."
+          }
+
+          $ver = $tag.Substring(1)
+
+          [xml]$csproj = Get-Content -LiteralPath 'src/GoogleMCP.App/GoogleMCP.App.csproj' -Raw -Encoding UTF8
+          $csprojVer = ($csproj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
+          if ([string]::IsNullOrWhiteSpace($csprojVer) -or $csprojVer.Trim() -ne $ver) {
+            throw "Release tag version '$ver' does not match <Version>$csprojVer</Version> in src/GoogleMCP.App/GoogleMCP.App.csproj."
+          }
+
+          $coreVer = ($ver -split '-', 2)[0]
+          $expectedManifestVer = "$coreVer.0"
+          [xml]$manifest = Get-Content -LiteralPath 'src/GoogleMCP.App/app.manifest' -Raw -Encoding UTF8
+          $manifestVer = $manifest.assembly.assemblyIdentity.version
+          if ([string]::IsNullOrWhiteSpace($manifestVer) -or $manifestVer.Trim() -ne $expectedManifestVer) {
+            throw "Release manifest version '$manifestVer' does not match expected '$expectedManifestVer'."
+          }
+
+          $lines = Get-Content -Path 'CHANGELOG.md' -Encoding UTF8
+          $startIdx = -1
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match "^## \[$([Regex]::Escape($ver))\]") {
+              $startIdx = $i
+              break
+            }
+          }
+          if ($startIdx -lt 0) {
+            throw "Version section '## [$ver]' was not found in CHANGELOG.md."
+          }
+
+          $section = New-Object System.Collections.Generic.List[string]
+          for ($j = $startIdx + 1; $j -lt $lines.Count; $j++) {
+            if ($lines[$j] -match '^## \[') { break }
+            $section.Add($lines[$j])
+          }
+
+          $headline = ($section | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
+          if ([string]::IsNullOrWhiteSpace($headline)) {
+            throw "Release section for $ver is missing a summary headline."
+          }
+          if ($headline.Trim().Length -gt 80) {
+            throw "Release headline exceeds 80 characters ($($headline.Trim().Length) chars): $headline"
+          }
+
+          $notes = ($section -join "`n").Trim()
+          [System.IO.File]::WriteAllText('RELEASE_NOTES.md', $notes, [System.Text.UTF8Encoding]::new($false))
+
+      - name: Build, test, and publish portable win-x64 executable
+        shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $tag = $env:TAG_NAME
+          $ver = $tag.Substring(1)
+          .\scripts\publish.ps1 -Configuration Release -Runtime win-x64 -Version $ver
+
+      - name: Package portable ZIP archive and checksum
+        shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $tag = $env:TAG_NAME
+          $distDir = "dist\win-x64"
+          $zipName = "GoogleMCP-$tag-win-x64-portable.zip"
+          $zipPath = Join-Path $distDir $zipName
+          $zipShaPath = "$zipPath.sha256"
+
+          Compress-Archive -Path (Join-Path $distDir 'GoogleMCP.exe') -DestinationPath $zipPath -Force
+          $zipHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText($zipShaPath, "$zipHash  $zipName`r`n", [System.Text.Encoding]::ASCII)
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          name: "GoogleMCP - ${{ github.ref_name }}"
+          body_path: RELEASE_NOTES.md
+          generate_release_notes: false
+          files: |
+            dist/win-x64/GoogleMCP.exe
+            dist/win-x64/GoogleMCP.exe.sha256
+            dist/win-x64/GoogleMCP-*-win-x64-portable.zip
+            dist/win-x64/GoogleMCP-*-win-x64-portable.zip.sha256

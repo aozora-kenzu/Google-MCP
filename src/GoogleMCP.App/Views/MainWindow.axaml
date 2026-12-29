@@ -1,0 +1,1326 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GoogleMCP.App.ViewModels"
+        xmlns:ctrl="using:GoogleMCP.App.Controls"
+        x:Class="GoogleMCP.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="GoogleMCP"
+        Icon="avares://GoogleMCP/Assets/icon.ico"
+        Width="1240"
+        Height="800"
+        MinWidth="940"
+        MinHeight="620"
+        Background="#0d1117"
+        WindowDecorations="BorderOnly"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid RowDefinitions="40,*,Auto">
+
+    <!-- ==================== CUSTOM FRAMELESS TITLEBAR (ZED STYLE) ==================== -->
+    <Border Grid.Row="0"
+            Name="TitleBarDragArea"
+            Background="#161b22"
+            BorderBrush="#30363d"
+            BorderThickness="0,0,0,1"
+            PointerPressed="OnTitleBarPointerPressed"
+            DoubleTapped="OnTitleBarDoubleTapped">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,0,8,0">
+
+        <!-- App Icon + Name + Version Pill -->
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Image Source="avares://GoogleMCP/Assets/appicon.png" Width="20" Height="20" />
+          <TextBlock Text="GoogleMCP" FontWeight="Bold" FontSize="13.5" Foreground="#e6edf3" VerticalAlignment="Center" />
+          <Border Background="#1F2f81f7" BorderBrush="#30363d" BorderThickness="1" CornerRadius="10" Padding="7,1">
+            <TextBlock Text="{Binding AppVersionBadge}" FontSize="11" Foreground="#58a6ff" FontWeight="SemiBold" />
+          </Border>
+        </StackPanel>
+
+        <!-- Center Status Bar (Server Health + Busy Indicator) -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Border Background="#0d1117" BorderBrush="#30363d" BorderThickness="1" CornerRadius="12" Padding="10,3">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse Width="7" Height="7" Fill="#3fb950" IsVisible="{Binding ServerOnline}" VerticalAlignment="Center" />
+              <Ellipse Width="7" Height="7" Fill="#f85149" IsVisible="{Binding !ServerOnline}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding ServerHealthText}" FontSize="11.5" Foreground="#8b949e" />
+            </StackPanel>
+          </Border>
+          <Border Background="#1F2f81f7" BorderBrush="#58a6ff" BorderThickness="1" CornerRadius="12" Padding="10,3" IsVisible="{Binding IsBusy}">
+            <TextBlock Text="{Binding BusyMessage}" FontSize="11.5" Foreground="#58a6ff" />
+          </Border>
+        </StackPanel>
+
+        <!-- Right Titlebar Actions + Window Controls -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <Button Classes="titlebar-btn"
+                  Command="{Binding RefreshAllCommand}"
+                  ToolTip.Tip="Refresh server health and account status">
+            <ctrl:SvgIcon IconName="refresh" Width="14" Height="14" Foreground="#8b949e" />
+          </Button>
+          <Button Classes="titlebar-btn"
+                  Command="{Binding ToggleLogsPanelCommand}"
+                  ToolTip.Tip="Toggle Live Logs panel">
+            <ctrl:SvgIcon IconName="terminal" Width="14" Height="14" Foreground="#8b949e" />
+          </Button>
+          <Button Classes="titlebar-btn"
+                  Command="{Binding OpenAboutModalCommand}"
+                  ToolTip.Tip="About GoogleMCP and Updates">
+            <ctrl:SvgIcon IconName="info" Width="14" Height="14" Foreground="#58a6ff" />
+          </Button>
+
+          <Border Width="1" Height="16" Background="#30363d" Margin="4,0" />
+
+          <Button Classes="titlebar-btn"
+                  Click="OnMinimizeClick"
+                  ToolTip.Tip="Minimize">
+            <ctrl:SvgIcon IconName="minimize" Width="13" Height="13" Foreground="#8b949e" />
+          </Button>
+          <Button Classes="titlebar-btn"
+                  Click="OnMaximizeRestoreClick"
+                  ToolTip.Tip="Maximize / Restore">
+            <ctrl:SvgIcon IconName="maximize" Width="13" Height="13" Foreground="#8b949e" />
+          </Button>
+          <Button Classes="titlebar-close"
+                  Click="OnCloseClick"
+                  ToolTip.Tip="Close">
+            <ctrl:SvgIcon IconName="close" Width="13" Height="13" Foreground="#e6edf3" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ==================== WORKSPACE BODY (SIDEBAR + CONTENT) ==================== -->
+    <Grid Grid.Row="1" ColumnDefinitions="236,*">
+
+      <!-- Left Sidebar -->
+      <Border Grid.Column="0" Background="#161b22" BorderBrush="#30363d" BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="*,Auto" Margin="10,12,10,10">
+
+          <!-- Navigation Menu -->
+          <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Text="WORKSPACE" FontSize="10.5" FontWeight="SemiBold" Foreground="#7d8590" Margin="8,0,0,6" />
+
+            <Button Classes="nav-item" Classes.active="{Binding IsOverviewTab}" Command="{Binding SelectTabCommand}" CommandParameter="overview">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <ctrl:SvgIcon IconName="dashboard" Width="15" Height="15" Foreground="#58a6ff" />
+                <TextBlock Text="Overview" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="nav-item" Classes.active="{Binding IsAccountTab}" Command="{Binding SelectTabCommand}" CommandParameter="account">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <ctrl:SvgIcon IconName="account" Width="15" Height="15" Foreground="#bc8cff" />
+                <TextBlock Text="Account &amp; API Key" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="nav-item" Classes.active="{Binding IsOAuthTab}" Command="{Binding SelectTabCommand}" CommandParameter="oauth">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <ctrl:SvgIcon IconName="oauth" Width="15" Height="15" Foreground="#3fb950" />
+                <TextBlock Text="Google OAuth" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="nav-item" Classes.active="{Binding IsTesterTab}" Command="{Binding SelectTabCommand}" CommandParameter="tester">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <ctrl:SvgIcon IconName="plug" Width="15" Height="15" Foreground="#e3b341" />
+                <TextBlock Text="MCP Tester" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="nav-item" Classes.active="{Binding IsConfigTab}" Command="{Binding SelectTabCommand}" CommandParameter="config">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <ctrl:SvgIcon IconName="code" Width="15" Height="15" Foreground="#58a6ff" />
+                <TextBlock Text="Client Config" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Border Height="1" Background="#21262d" Margin="6,8" />
+
+            <Button Classes="nav-item" Classes.active="{Binding IsSettingsTab}" Command="{Binding SelectTabCommand}" CommandParameter="settings">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <ctrl:SvgIcon IconName="settings" Width="15" Height="15" Foreground="#8b949e" />
+                <TextBlock Text="Settings" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+
+          <!-- Sidebar Footer: Live Connection Card + Quick Links -->
+          <StackPanel Grid.Row="1" Spacing="8">
+            <Border Background="#0d1117" BorderBrush="#30363d" BorderThickness="1" CornerRadius="8" Padding="10">
+              <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse Width="8" Height="8" Fill="{Binding ConnectionBadgeColor}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding ConnectionBadgeText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding ConnectionBadgeColor}" />
+                </StackPanel>
+                <TextBlock Text="{Binding SignedInEmail}" FontSize="11" Foreground="#8b949e" TextTrimming="CharacterEllipsis" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="Products:" FontSize="11" Foreground="#7d8590" />
+                  <TextBlock Text="{Binding ConnectedProductsCount}" FontSize="11" FontWeight="SemiBold" Foreground="#3fb950" />
+                  <TextBlock Text="/" FontSize="11" Foreground="#7d8590" />
+                  <TextBlock Text="{Binding SelectedProductsCount}" FontSize="11" Foreground="#e6edf3" />
+                  <TextBlock Text="selected" FontSize="11" Foreground="#7d8590" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+              <Button Grid.Column="0"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center"
+                      Classes="gh-ghost"
+                      BorderBrush="#30363d"
+                      Padding="8,6"
+                      Command="{Binding OpenExternalUrlCommand}"
+                      CommandParameter="https://sociabuzz.com/akz_team/tribe">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <ctrl:SvgIcon IconName="heart" Width="13" Height="13" Foreground="#3fb950" />
+                  <TextBlock Text="Donate" FontSize="11.5" Foreground="#e6edf3" />
+                </StackPanel>
+              </Button>
+              <Button Grid.Column="1"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center"
+                      Classes="gh-ghost"
+                      BorderBrush="#30363d"
+                      Padding="8,6"
+                      Command="{Binding OpenAboutModalCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <ctrl:SvgIcon IconName="info" Width="13" Height="13" Foreground="#58a6ff" />
+                  <TextBlock Text="About" FontSize="11.5" Foreground="#e6edf3" />
+                </StackPanel>
+              </Button>
+            </Grid>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Main Workspace Panel -->
+      <Grid Grid.Column="1" Background="#0d1117">
+
+        <!-- ==================== TAB 1: OVERVIEW ==================== -->
+        <ScrollViewer IsVisible="{Binding IsOverviewTab}" Padding="24,20">
+          <StackPanel Spacing="18" MaxWidth="980" HorizontalAlignment="Stretch">
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="GoogleMCP Companion Overview" FontSize="20" FontWeight="Bold" Foreground="#e6edf3" />
+                <TextBlock Text="Provision your own Google Cloud OAuth client once; your aggregated /mcp endpoint stays online 24/7 on the server even when this app is closed."
+                           FontSize="12" Foreground="#8b949e" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="gh-primary" Command="{Binding RefreshAllCommand}" VerticalAlignment="Center" Padding="12,7">
+                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                  <ctrl:SvgIcon IconName="refresh" Width="14" Height="14" Foreground="#ffffff" VerticalAlignment="Center" />
+                  <TextBlock Text="Sync Status" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </Grid>
+
+            <!-- 4 KPI Cards -->
+            <UniformGrid Columns="2" Rows="2">
+              <Border Classes="gh-card" Margin="0,0,8,8">
+                <StackPanel Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ctrl:SvgIcon IconName="server" Width="16" Height="16" Foreground="#58a6ff" />
+                    <TextBlock Text="Aggregator Server" FontSize="12" Foreground="#8b949e" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding ServerHealthText}" FontSize="15" FontWeight="SemiBold" Foreground="#e6edf3" />
+                  <TextBlock Text="{Binding ServerBaseUrl}" FontSize="11.5" Foreground="#7d8590" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Border>
+
+              <Border Classes="gh-card" Margin="8,0,0,8">
+                <StackPanel Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ctrl:SvgIcon IconName="key" Width="16" Height="16" Foreground="#bc8cff" />
+                    <TextBlock Text="Account &amp; API Key" FontSize="12" Foreground="#8b949e" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding SignedInEmail}" FontSize="15" FontWeight="SemiBold" Foreground="#e6edf3" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding ActiveApiKeyDisplay}" FontSize="11.5" Foreground="#7d8590" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Border>
+
+              <Border Classes="gh-card" Margin="0,8,8,0">
+                <StackPanel Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ctrl:SvgIcon IconName="oauth" Width="16" Height="16" Foreground="#3fb950" />
+                    <TextBlock Text="Google Workspace OAuth" FontSize="12" Foreground="#8b949e" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding ConnectionBadgeText}" FontSize="15" FontWeight="SemiBold" Foreground="{Binding ConnectionBadgeColor}" />
+                  <TextBlock Text="{Binding TokenExpirySummary}" FontSize="11.5" Foreground="#7d8590" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Border>
+
+              <Border Classes="gh-card" Margin="8,8,0,0">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <ctrl:SvgIcon IconName="plug" Width="16" Height="16" Foreground="#e3b341" VerticalAlignment="Center" />
+                      <TextBlock Text="Unified MCP Endpoint" FontSize="12" Foreground="#8b949e" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="gh-ghost" Padding="5,3" Margin="0,-4" VerticalAlignment="Center" Command="{Binding CopyMcpUrlCommand}" ToolTip.Tip="Copy MCP URL">
+                      <ctrl:SvgIcon IconName="copy" Width="13" Height="13" Foreground="#8b949e" />
+                    </Button>
+                  </Grid>
+                  <TextBlock Text="{Binding McpEndpointUrl}" FontSize="13" FontWeight="SemiBold" Foreground="#58a6ff" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding GrantedScopesSummary}" FontSize="11.5" Foreground="#7d8590" />
+                </StackPanel>
+              </Border>
+            </UniformGrid>
+
+            <!-- 3-Step Guided Setup Card -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Quick Setup Checklist" FontSize="14" FontWeight="SemiBold" Foreground="#e6edf3" />
+
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                  <!-- Step 1 -->
+                  <Border Grid.Column="0" Background="#0d1117" BorderBrush="#21262d" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                        <Panel Grid.Column="0" VerticalAlignment="Center">
+                          <ctrl:SvgIcon IconName="check-badge" Width="15" Height="15" Foreground="#3fb950" IsVisible="{Binding HasActiveApiKey}" />
+                          <ctrl:SvgIcon IconName="account" Width="15" Height="15" Foreground="#58a6ff" IsVisible="{Binding !HasActiveApiKey}" />
+                        </Panel>
+                        <TextBlock Grid.Column="1" Text="1. Account &amp; Key" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="1. Account &amp; Key" />
+                      </Grid>
+                      <TextBlock Text="Register an account or log in to recover an existing record and obtain your gmcp_ API key."
+                                 FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                      <Button Command="{Binding SelectTabCommand}" CommandParameter="account" HorizontalAlignment="Left" Padding="10,5">
+                        <TextBlock Text="Open Account" FontSize="11.5" />
+                      </Button>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- Step 2 -->
+                  <Border Grid.Column="1" Background="#0d1117" BorderBrush="#21262d" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                        <Panel Grid.Column="0" VerticalAlignment="Center">
+                          <ctrl:SvgIcon IconName="check-badge" Width="15" Height="15" Foreground="#3fb950" IsVisible="{Binding GoogleConnected}" />
+                          <ctrl:SvgIcon IconName="oauth" Width="15" Height="15" Foreground="#e3b341" IsVisible="{Binding !GoogleConnected}" />
+                        </Panel>
+                        <TextBlock Grid.Column="1" Text="2. BYO OAuth &amp; Connect" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="2. BYO OAuth &amp; Connect" />
+                      </Grid>
+                      <TextBlock Text="Provide your Google Cloud Client ID + Secret, pick products, and complete local PKCE loopback login."
+                                 FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                      <Button Command="{Binding SelectTabCommand}" CommandParameter="oauth" HorizontalAlignment="Left" Padding="10,5">
+                        <TextBlock Text="Configure OAuth" FontSize="11.5" />
+                      </Button>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- Step 3 -->
+                  <Border Grid.Column="2" Background="#0d1117" BorderBrush="#21262d" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                        <ctrl:SvgIcon Grid.Column="0" IconName="plug" Width="15" Height="15" Foreground="#bc8cff" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="3. Test &amp; Use MCP" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="3. Test &amp; Use MCP" />
+                      </Grid>
+                      <TextBlock Text="Verify tools/list on /mcp and paste the Streamable HTTP JSON snippet into your AI client."
+                                 FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                      <WrapPanel ItemSpacing="6" LineSpacing="6">
+                        <Button Command="{Binding SelectTabCommand}" CommandParameter="tester" Padding="10,5">
+                          <TextBlock Text="MCP Tester" FontSize="11.5" />
+                        </Button>
+                        <Button Command="{Binding SelectTabCommand}" CommandParameter="config" Padding="10,5">
+                          <TextBlock Text="Snippets" FontSize="11.5" />
+                        </Button>
+                      </WrapPanel>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- 9 Google Workspace Products Matrix -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="Google Workspace Products (9 Namespaces)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Tools from enabled products are unified under a single /mcp endpoint with collision-free prefixes." FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Command="{Binding SelectTabCommand}" CommandParameter="oauth" Padding="10,5" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <TextBlock Text="Manage Products" FontSize="11.5" />
+                  </Button>
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Products}" Margin="0,0,-8,-8">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="3" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProductSelectionItem">
+                      <Border Background="#0d1117" BorderBrush="#21262d" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,8,8">
+                        <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
+                          <Grid ColumnDefinitions="Auto,*,Auto">
+                            <ctrl:SvgIcon Grid.Column="0" IconName="{Binding IconName}" Width="15" Height="15" Foreground="{Binding StatusColor}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Label}" />
+                            <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding StatusColor}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                          </Grid>
+                          <TextBlock Grid.Row="1" Text="{Binding NamespacePrefix}" FontSize="11" Foreground="#7d8590" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ==================== TAB 2: ACCOUNT & API KEY ==================== -->
+        <ScrollViewer IsVisible="{Binding IsAccountTab}" Padding="24,20">
+          <StackPanel Spacing="18" MaxWidth="980" HorizontalAlignment="Stretch">
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Account &amp; API Key Management" FontSize="20" FontWeight="Bold" />
+              <TextBlock Text="Register a new server account or log in to recover an existing record on a new PC. API keys (gmcp_...) are shown once and encrypted locally via Windows DPAPI."
+                         FontSize="12" Foreground="#8b949e" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- One-Time API Key Reveal Banner -->
+            <Border IsVisible="{Binding ShowOneTimeKeyBanner}"
+                    Background="#1F3fb950"
+                    BorderBrush="#3fb950"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ctrl:SvgIcon IconName="check-badge" Width="16" Height="16" Foreground="#3fb950" />
+                    <TextBlock Text="{Binding OneTimeKeyBannerTitle}" FontWeight="SemiBold" Foreground="#3fb950" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="gh-ghost" Padding="4" Command="{Binding DismissOneTimeKeyBannerCommand}" ToolTip.Tip="Dismiss notice">
+                    <ctrl:SvgIcon IconName="close" Width="13" Height="13" Foreground="#e6edf3" />
+                  </Button>
+                </Grid>
+                <TextBlock Text="The server only stores a SHA-256 hash of this key and will never show it again. GoogleMCP has encrypted it locally in data/settings.json."
+                           FontSize="11.5" Foreground="#e6edf3" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <Border Background="#010409" BorderBrush="#30363d" BorderThickness="1" CornerRadius="6" Padding="10,7">
+                    <SelectableTextBlock Text="{Binding ActiveApiKeyRaw}" FontSize="12.5" Foreground="#3fb950" />
+                  </Border>
+                  <Button Grid.Column="1" Classes="gh-success" Command="{Binding CopyApiKeyCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="copy" Width="14" Height="14" Foreground="#ffffff" />
+                      <TextBlock Text="Copy API Key" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Register / Login Recovery Card -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="14">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Command="{Binding SetAuthModeCommand}" CommandParameter="register"
+                          Classes.gh-primary="{Binding IsRegisterMode}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="account" Width="14" Height="14" Foreground="#e6edf3" />
+                      <TextBlock Text="Register New Account" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding SetAuthModeCommand}" CommandParameter="login"
+                          Classes.gh-primary="{Binding !IsRegisterMode}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="login" Width="14" Height="14" Foreground="#e6edf3" />
+                      <TextBlock Text="Login / Recover Record" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding AuthModeTitle}" FontSize="14.5" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding AuthModeDescription}" FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="5">
+                    <TextBlock Text="Account Email" FontSize="12" Foreground="#8b949e" />
+                    <TextBox Text="{Binding AccountEmailInput}" PlaceholderText="user@example.com" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="5">
+                    <TextBlock Text="Password (min. 8 characters, never saved to disk)" FontSize="12" Foreground="#8b949e" TextTrimming="CharacterEllipsis" ToolTip.Tip="Password (min. 8 characters, never saved to disk)" />
+                    <TextBox Text="{Binding AccountPasswordInput}" PasswordChar="•" PlaceholderText="Enter password..." />
+                  </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <Button Grid.Column="0" Classes="gh-primary" Command="{Binding SubmitAuthCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <ctrl:SvgIcon IconName="key" Width="14" Height="14" Foreground="#ffffff" />
+                      <TextBlock Text="{Binding AuthSubmitButtonText}" />
+                    </StackPanel>
+                  </Button>
+                  <TextBlock Grid.Column="1" Text="Passwords are hashed with scrypt on the server and cleared from memory after submit."
+                             FontSize="11" Foreground="#7d8590" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Active API Key & Security Actions Card -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="Active Portable Session (DPAPI Encrypted)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding SignedInEmail}" FontSize="12" Foreground="#58a6ff" />
+                  </StackPanel>
+                  <Border Grid.Column="1" Background="#0d1117" BorderBrush="#30363d" BorderThickness="1" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="lock" Width="13" Height="13" Foreground="#3fb950" />
+                      <TextBlock Text="Windows DPAPI (CurrentUser)" FontSize="11" Foreground="#8b949e" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <Border Grid.Column="0" Background="#010409" BorderBrush="#30363d" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                    <SelectableTextBlock Text="{Binding ActiveApiKeyDisplay}" FontSize="12.5" Foreground="#e6edf3" />
+                  </Border>
+                  <Button Grid.Column="1" Command="{Binding ToggleRevealApiKeyCommand}" ToolTip.Tip="Show or hide API key">
+                    <ctrl:SvgIcon IconName="eye" Width="14" Height="14" Foreground="#8b949e" />
+                  </Button>
+                  <Button Grid.Column="2" Command="{Binding CopyApiKeyCommand}" ToolTip.Tip="Copy active API key">
+                    <ctrl:SvgIcon IconName="copy" Width="14" Height="14" Foreground="#58a6ff" />
+                  </Button>
+                </Grid>
+
+                <WrapPanel ItemSpacing="10" LineSpacing="8">
+                  <Button Command="{Binding RefreshStatusCommandCommand}" IsEnabled="{Binding HasActiveApiKey}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="refresh" Width="14" Height="14" Foreground="#58a6ff" />
+                      <TextBlock Text="Verify Key &amp; Status" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="gh-danger" Command="{Binding RequestRotateApiKeyCommand}" IsEnabled="{Binding HasActiveApiKey}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="key" Width="14" Height="14" Foreground="#f85149" />
+                      <TextBlock Text="Rotate API Key" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding RequestLocalSignOutCommand}" IsEnabled="{Binding HasActiveApiKey}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="logout" Width="14" Height="14" Foreground="#d29922" />
+                      <TextBlock Text="Clear Local Session" />
+                    </StackPanel>
+                  </Button>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ==================== TAB 3: GOOGLE BYO OAUTH & PRODUCTS ==================== -->
+        <ScrollViewer IsVisible="{Binding IsOAuthTab}" Padding="24,20">
+          <StackPanel Spacing="18" MaxWidth="980" HorizontalAlignment="Stretch">
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="BYO Google OAuth &amp; Workspace Products" FontSize="20" FontWeight="Bold" />
+                <TextBlock Text="Use your own Google Cloud OAuth Client ID and Secret (5,000 req/day free quota per product). OAuth PKCE S256 loopback runs locally without administrator privileges."
+                           FontSize="12" Foreground="#8b949e" TextWrapping="Wrap" />
+              </StackPanel>
+              <Border Grid.Column="1" Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="12" Padding="10,5" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse Width="8" Height="8" Fill="{Binding ConnectionBadgeColor}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding ConnectionBadgeText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding ConnectionBadgeColor}" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- Reconnect Required Warning Banner -->
+            <Border IsVisible="{Binding ReconnectRequired}"
+                    Background="#1Fe3b341"
+                    BorderBrush="#e3b341"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <ctrl:SvgIcon Grid.Column="0" IconName="alert" Width="16" Height="16" Foreground="#e3b341" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="Client ID or selected products changed on the server. Previous Google tokens were cleared—click 'Connect Google (OAuth PKCE)' below to re-authorize."
+                           FontSize="12" Foreground="#e6edf3" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <!-- Collapsible Google Cloud Setup Checklist -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <ctrl:SvgIcon IconName="google" Width="16" Height="16" Foreground="#58a6ff" VerticalAlignment="Center" />
+                    <TextBlock Text="Google Cloud Console Prerequisite Checklist" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="gh-ghost" Padding="8,4" Margin="0,-4" VerticalAlignment="Center" Command="{Binding ToggleGoogleCloudGuideCommand}">
+                    <TextBlock Text="Toggle Guide" FontSize="11.5" Foreground="#58a6ff" />
+                  </Button>
+                </Grid>
+
+                <StackPanel IsVisible="{Binding ShowGoogleCloudGuide}" Spacing="8">
+                  <TextBlock Text="1. In your Google Cloud project, enable the product APIs AND corresponding Google MCP services (*mcp.googleapis.com) for the products you select."
+                             FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  <TextBlock Text="2. Create an OAuth 2.0 Client ID (Web or Desktop application) and check 'Use this client for an AI-powered agent'."
+                             FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  <WrapPanel ItemSpacing="8" LineSpacing="6">
+                    <TextBlock Text="3. Register this exact Authorized Redirect URI:" FontSize="11.5" Foreground="#8b949e" VerticalAlignment="Center" />
+                    <Border Background="#010409" BorderBrush="#30363d" BorderThickness="1" CornerRadius="5" Padding="8,3" VerticalAlignment="Center">
+                      <SelectableTextBlock Text="{Binding LoopbackRedirectUri}" FontSize="11.5" Foreground="#3fb950" />
+                    </Border>
+                    <Button Classes="gh-ghost" Padding="5,3" VerticalAlignment="Center" Command="{Binding CopyRedirectUriCommand}" ToolTip.Tip="Copy Redirect URI">
+                      <ctrl:SvgIcon IconName="copy" Width="13" Height="13" Foreground="#58a6ff" />
+                    </Button>
+                  </WrapPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- Client ID & Secret Inputs -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Google OAuth Credentials (AES-256-GCM on Server, DPAPI Locally)" FontSize="13.5" FontWeight="SemiBold" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="5">
+                    <TextBlock Text="OAuth Client ID" FontSize="12" Foreground="#8b949e" />
+                    <TextBox Text="{Binding ClientIdInput}" PlaceholderText="1234567890-xxxx.apps.googleusercontent.com" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="5">
+                    <TextBlock Text="OAuth Client Secret (blank keeps server secret)" FontSize="12" Foreground="#8b949e" TextTrimming="CharacterEllipsis" ToolTip.Tip="OAuth Client Secret (blank keeps server secret)" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                      <TextBox Grid.Column="0"
+                               Text="{Binding ClientSecretInput}"
+                               RevealPassword="{Binding RevealClientSecret}"
+                               PasswordChar="•"
+                               PlaceholderText="GOCSPX-..." />
+                      <Button Grid.Column="1" Command="{Binding ToggleRevealClientSecretCommand}" ToolTip.Tip="Show or hide Client Secret">
+                        <ctrl:SvgIcon IconName="eye" Width="14" Height="14" Foreground="#8b949e" />
+                      </Button>
+                    </Grid>
+                  </StackPanel>
+                </Grid>
+
+                <!-- Action Buttons Row -->
+                <WrapPanel ItemSpacing="10" LineSpacing="8" Margin="0,4,0,0">
+                  <Button Command="{Binding SaveCredentialsCommand}" IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="check" Width="14" Height="14" Foreground="#58a6ff" />
+                      <TextBlock Text="Save Credentials &amp; Products" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="gh-success" Command="{Binding ConnectGoogleCommand}" IsVisible="{Binding !IsOAuthInProgress}">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <ctrl:SvgIcon IconName="google" Width="14" Height="14" Foreground="#ffffff" />
+                      <TextBlock Text="Connect Google (OAuth PKCE)" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="gh-danger" Command="{Binding CancelOAuthCommand}" IsVisible="{Binding IsOAuthInProgress}">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <ctrl:SvgIcon IconName="stop" Width="14" Height="14" Foreground="#f85149" />
+                      <TextBlock Text="Cancel Google Login" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="gh-danger" Command="{Binding RequestDeleteCredentialsCommand}" IsEnabled="{Binding HasActiveApiKey}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="delete" Width="14" Height="14" Foreground="#f85149" />
+                      <TextBlock Text="Delete Credentials" />
+                    </StackPanel>
+                  </Button>
+                </WrapPanel>
+
+                <Border IsVisible="{Binding OAuthStatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Background="#010409" BorderBrush="#30363d" BorderThickness="1" CornerRadius="6" Padding="10,7">
+                  <TextBlock Text="{Binding OAuthStatusMessage}" FontSize="12" Foreground="#58a6ff" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <!-- 9 Google Workspace Products Picker -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="Select Google Workspace Products" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Only scopes for the selected products will be requested during Google OAuth consent." FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <Button Command="{Binding SelectCorePresetProductsCommand}" Padding="9,5">
+                      <TextBlock Text="Core 5" FontSize="11.5" />
+                    </Button>
+                    <Button Command="{Binding SelectAllProductsCommand}" Padding="9,5">
+                      <TextBlock Text="Select All" FontSize="11.5" />
+                    </Button>
+                    <Button Command="{Binding ClearProductSelectionCommand}" Padding="9,5">
+                      <TextBlock Text="Clear" FontSize="11.5" />
+                    </Button>
+                  </StackPanel>
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Products}" Margin="0,0,-8,-8">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="3" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProductSelectionItem">
+                      <Border Background="#0d1117" BorderBrush="#30363d" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,8,8">
+                        <StackPanel Spacing="6">
+                          <Grid ColumnDefinitions="Auto,*">
+                            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center">
+                              <ctrl:SvgIcon Grid.Column="0" IconName="{Binding IconName}" Width="14" Height="14" Foreground="{Binding StatusColor}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Label}" />
+                            </Grid>
+                          </Grid>
+                          <TextBlock Text="{Binding Description}" FontSize="11" Foreground="#8b949e" TextWrapping="Wrap" />
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Grid.Column="0" Text="{Binding McpServiceHint}" FontSize="10.5" Foreground="#7d8590" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding NamespacePrefix}" FontSize="10.5" Foreground="#58a6ff" VerticalAlignment="Center" />
+                          </Grid>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Aggregated OAuth Scopes to Request" FontSize="12" Foreground="#8b949e" />
+                  <Border Classes="gh-code-box" MaxHeight="135">
+                    <ScrollViewer>
+                      <SelectableTextBlock Text="{Binding RequiredScopesPreview}" FontSize="11.5" Foreground="#8b949e" />
+                    </ScrollViewer>
+                  </Border>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ==================== TAB 4: MCP ENDPOINT TESTER ==================== -->
+        <Grid IsVisible="{Binding IsTesterTab}" RowDefinitions="Auto,*" Margin="24,20" RowSpacing="14">
+
+          <!-- Header & Quick RPC Actions -->
+          <StackPanel Grid.Row="0" Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+              <StackPanel Spacing="3" VerticalAlignment="Center">
+                <TextBlock Text="MCP JSON-RPC 2.0 Endpoint Tester" FontSize="20" FontWeight="Bold" />
+                <TextBlock Text="Test POST /mcp directly (supports both application/json and text/event-stream SSE responses)."
+                           FontSize="12" Foreground="#8b949e" TextWrapping="Wrap" />
+              </StackPanel>
+              <Border Grid.Column="1" Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="6" Padding="10,6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding McpLastMeta}" FontSize="11.5" Foreground="#58a6ff" />
+              </Border>
+            </Grid>
+
+            <Border Classes="gh-card" Padding="12">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                  <Button Classes="gh-primary" Command="{Binding TestMcpInitializeCommand}" IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="play" Width="14" Height="14" Foreground="#ffffff" />
+                      <TextBlock Text="initialize" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding TestMcpPingCommand}" IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="activity" Width="14" Height="14" Foreground="#3fb950" />
+                      <TextBlock Text="ping" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding TestMcpListToolsCommand}" IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="wrench" Width="14" Height="14" Foreground="#e3b341" />
+                      <TextBlock Text="tools/list" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+                <Button Grid.Column="1" Command="{Binding CopyMcpResponseCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:SvgIcon IconName="copy" Width="14" Height="14" Foreground="#8b949e" />
+                    <TextBlock Text="Copy Output" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+            </Border>
+
+            <!-- Elicitation Warning Banner -->
+            <Border IsVisible="{Binding McpHasElicitationWarning}"
+                    Background="#1Fe3b341" BorderBrush="#e3b341" BorderThickness="1" CornerRadius="6" Padding="10">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <ctrl:SvgIcon Grid.Column="0" IconName="alert" Width="15" Height="15" Foreground="#e3b341" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="Google MCP returned an interactive approval (form elicitation) payload. Sensitive write actions require approval in a client supporting MCP elicitation."
+                           FontSize="11.5" Foreground="#e6edf3" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- Split Workspace: Tools List + Call Form | JSON/SSE Output -->
+          <Grid Grid.Row="1" ColumnDefinitions="340,*" ColumnSpacing="14">
+
+            <!-- Left Column: Discovered Tools & Call Form -->
+            <Border Grid.Column="0" Classes="gh-card" Padding="12">
+              <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+                <StackPanel Grid.Row="0" Spacing="6">
+                  <TextBlock Text="Discovered Tools" FontSize="13" FontWeight="SemiBold" />
+                  <TextBox Text="{Binding ToolFilterText}" PlaceholderText="Filter tools (e.g. drive_, gmail_)..." />
+                </StackPanel>
+
+                <ListBox Grid.Row="1"
+                         ItemsSource="{Binding FilteredTools}"
+                         SelectedItem="{Binding SelectedMcpTool}"
+                         Background="#010409"
+                         BorderBrush="#21262d"
+                         BorderThickness="1"
+                         CornerRadius="6">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:McpToolItemViewModel">
+                      <StackPanel Spacing="2" Margin="4,4">
+                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="#58a6ff" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding DisplayDescription}" FontSize="10.5" Foreground="#8b949e" MaxLines="2" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="2" Spacing="5">
+                  <TextBlock Text="tools/call Arguments (JSON)" FontSize="11.5" Foreground="#8b949e" />
+                  <TextBox Text="{Binding ToolArgumentsJson}"
+                           AcceptsReturn="True"
+                           Height="88"
+                           TextWrapping="Wrap"
+                           PlaceholderText="{}" />
+                </StackPanel>
+
+                <Button Grid.Row="3" Classes="gh-success" Command="{Binding TestMcpCallToolCommand}" IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:SvgIcon IconName="play" Width="14" Height="14" Foreground="#ffffff" />
+                    <TextBlock Text="Run tools/call" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+            </Border>
+
+            <!-- Right Column: Formatted Response Viewer -->
+            <Border Grid.Column="1" Classes="gh-code-box" Padding="14">
+              <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                <TextBlock Grid.Row="0" Text="JSON-RPC / SSE Response Output" FontSize="12" FontWeight="SemiBold" Foreground="#8b949e" />
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto">
+                  <SelectableTextBlock Text="{Binding McpResponseOutput}"
+                                       FontSize="12"
+                                       Foreground="#e6edf3"
+                                       TextWrapping="NoWrap" />
+                </ScrollViewer>
+              </Grid>
+            </Border>
+          </Grid>
+        </Grid>
+
+        <!-- ==================== TAB 5: CLIENT CONFIG SNIPPETS ==================== -->
+        <ScrollViewer IsVisible="{Binding IsConfigTab}" Padding="24,20">
+          <StackPanel Spacing="18" MaxWidth="980" HorizontalAlignment="Stretch">
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="AI Client MCP Configuration" FontSize="20" FontWeight="Bold" />
+                <TextBlock Text="Connect any Streamable HTTP MCP client (Antigravity, Claude Desktop, Cursor, VS Code, KryonDesk) to your unified Google Workspace endpoint."
+                           FontSize="12" Foreground="#8b949e" TextWrapping="Wrap" />
+              </StackPanel>
+              <CheckBox Grid.Column="1" IsChecked="{Binding RevealConfigApiKey}" Content="Reveal API key in preview" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- Standard mcpServers JSON -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="Standard MCP Streamable HTTP (mcpServers)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Compatible with Antigravity, Cursor, Windsurf, KryonDesk, and generic MCP clients." FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="gh-primary" Command="{Binding CopyStandardConfigCommand}" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="copy" Width="14" Height="14" Foreground="#ffffff" />
+                      <TextBlock Text="Copy JSON" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <Border Classes="gh-code-box">
+                  <SelectableTextBlock Text="{Binding StandardMcpJsonSnippet}" FontSize="12" Foreground="#e6edf3" />
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <!-- VS Code mcp.json -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="VS Code (.vscode/mcp.json)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Uses VS Code's servers schema with type: http." FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Command="{Binding CopyVsCodeConfigCommand}" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="copy" Width="14" Height="14" Foreground="#58a6ff" />
+                      <TextBlock Text="Copy VS Code JSON" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <Border Classes="gh-code-box">
+                  <SelectableTextBlock Text="{Binding VsCodeMcpJsonSnippet}" FontSize="12" Foreground="#e6edf3" />
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <!-- curl Quick Check -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="Terminal Verification (curl)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Test your /mcp endpoint from any shell." FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Command="{Binding CopyCurlSnippetCommand}" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="copy" Width="14" Height="14" Foreground="#8b949e" />
+                      <TextBlock Text="Copy curl" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <Border Classes="gh-code-box">
+                  <SelectableTextBlock Text="{Binding CurlTestSnippet}" FontSize="12" Foreground="#8b949e" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+            </Border>
+
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ==================== TAB 6: SETTINGS ==================== -->
+        <ScrollViewer IsVisible="{Binding IsSettingsTab}" Padding="24,20">
+          <StackPanel Spacing="18" MaxWidth="980" HorizontalAlignment="Stretch">
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Application Settings" FontSize="20" FontWeight="Bold" />
+              <TextBlock Text="100% portable configuration stored in data/settings.json alongside GoogleMCP.exe (zero Windows Registry, zero %AppData%)."
+                         FontSize="12" Foreground="#8b949e" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Server & Loopback Settings -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Aggregator Server &amp; OAuth Loopback" FontSize="14" FontWeight="SemiBold" />
+
+                <StackPanel Spacing="5">
+                  <TextBlock Text="Aggregator Base URL" FontSize="12" Foreground="#8b949e" />
+                  <TextBox Text="{Binding ServerBaseUrl}" PlaceholderText="https://google-mcp.botsec.dev" />
+                </StackPanel>
+
+                <Grid ColumnDefinitions="180,*" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="5">
+                    <TextBlock Text="Loopback Port" FontSize="12" Foreground="#8b949e" />
+                    <TextBox Text="{Binding LoopbackPortText}" PlaceholderText="8765" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="5">
+                    <TextBlock Text="Loopback Callback Path" FontSize="12" Foreground="#8b949e" />
+                    <TextBox Text="{Binding LoopbackPathInput}" PlaceholderText="/callback" />
+                  </StackPanel>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="Effective Redirect URI:" FontSize="11.5" Foreground="#7d8590" VerticalAlignment="Center" />
+                  <SelectableTextBlock Text="{Binding LoopbackRedirectUri}" FontSize="11.5" Foreground="#3fb950" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="gh-primary" Command="{Binding SaveSettingsCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ctrl:SvgIcon IconName="check" Width="14" Height="14" Foreground="#ffffff" />
+                      <TextBlock Text="Save Connection Settings" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding ResetServerDefaultsCommand}">
+                    <TextBlock Text="Reset Defaults" />
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- Animations & Updates Settings -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="14">
+                <TextBlock Text="Interface Motion &amp; Updates" FontSize="14" FontWeight="SemiBold" />
+
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="Force Smooth Animations" FontSize="13" FontWeight="SemiBold" />
+                    <TextBlock Text="Keeps UI transitions smooth even when Windows 'Animation effects' are turned off (mutually exclusive with Reduced Motion)."
+                               FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding ForceSmoothAnimations}" OnContent="On" OffContent="Off" VerticalAlignment="Center" Margin="20,0,0,0" />
+                </Grid>
+
+                <Border Height="1" Background="#21262d" />
+
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="Reduced Motion" FontSize="13" FontWeight="SemiBold" />
+                    <TextBlock Text="Disables non-essential interface animations immediately without restarting."
+                               FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding ReducedMotion}" OnContent="On" OffContent="Off" VerticalAlignment="Center" Margin="20,0,0,0" />
+                </Grid>
+
+                <Border Height="1" Background="#21262d" />
+
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="Automatic Update Check on Startup" FontSize="13" FontWeight="SemiBold" />
+                    <TextBlock Text="Checks GitHub Releases (aozora-kenzu/Google-MCP) quietly when launching GoogleMCP."
+                               FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding CheckUpdatesOnStartup}" OnContent="On" OffContent="Off" VerticalAlignment="Center" Margin="20,0,0,0" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Portable Directories -->
+            <Border Classes="gh-card">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Portable Runtime Paths" FontSize="14" FontWeight="SemiBold" />
+
+                <Grid ColumnDefinitions="110,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="App Folder" FontSize="12" Foreground="#8b949e" VerticalAlignment="Center" />
+                  <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AppFolderPath}" FontSize="12" Foreground="#e6edf3" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AppFolderPath}" />
+                  <Button Grid.Row="0" Grid.Column="2" Padding="8,4" Command="{Binding OpenFolderCommand}" CommandParameter="{Binding AppFolderPath}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:SvgIcon IconName="folder" Width="13" Height="13" Foreground="#58a6ff" />
+                      <TextBlock Text="Open" FontSize="11.5" />
+                    </StackPanel>
+                  </Button>
+
+                  <TextBlock Grid.Row="1" Grid.Column="0" Text="Data Folder" FontSize="12" Foreground="#8b949e" VerticalAlignment="Center" />
+                  <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DataFolderPath}" FontSize="12" Foreground="#e6edf3" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DataFolderPath}" />
+                  <Button Grid.Row="1" Grid.Column="2" Padding="8,4" Command="{Binding OpenFolderCommand}" CommandParameter="{Binding DataFolderPath}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:SvgIcon IconName="folder" Width="13" Height="13" Foreground="#3fb950" />
+                      <TextBlock Text="Open" FontSize="11.5" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+          </StackPanel>
+        </ScrollViewer>
+
+      </Grid>
+    </Grid>
+
+    <!-- ==================== COLLAPSIBLE LIVE LOGS BAR & DRAWER ==================== -->
+    <Border Grid.Row="2" Background="#010409" BorderBrush="#30363d" BorderThickness="0,1,0,0">
+      <StackPanel>
+        <!-- Status / Logs Header Bar -->
+        <Grid ColumnDefinitions="Auto,*,Auto" Height="30" Background="#161b22" Margin="0">
+          <Button Grid.Column="0" Classes="gh-ghost" Padding="10,4" Command="{Binding ToggleLogsPanelCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <ctrl:SvgIcon IconName="terminal" Width="13" Height="13" Foreground="#58a6ff" />
+              <TextBlock Text="Live Logs" FontSize="11.5" FontWeight="SemiBold" Foreground="#e6edf3" />
+              <ctrl:SvgIcon IconName="chevron-down" Width="12" Height="12" Foreground="#8b949e" IsVisible="{Binding IsLogsPanelOpen}" />
+              <ctrl:SvgIcon IconName="chevron-up" Width="12" Height="12" Foreground="#8b949e" IsVisible="{Binding !IsLogsPanelOpen}" />
+            </StackPanel>
+          </Button>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="8,0" IsVisible="{Binding IsLogsPanelOpen}">
+            <Button Classes="gh-ghost" Padding="7,2" Command="{Binding SetLogFilterCommand}" CommandParameter="ALL">
+              <TextBlock Text="ALL" FontSize="11" Foreground="#e6edf3" />
+            </Button>
+            <Button Classes="gh-ghost" Padding="7,2" Command="{Binding SetLogFilterCommand}" CommandParameter="INFO">
+              <TextBlock Text="INFO" FontSize="11" Foreground="#58a6ff" />
+            </Button>
+            <Button Classes="gh-ghost" Padding="7,2" Command="{Binding SetLogFilterCommand}" CommandParameter="WARN">
+              <TextBlock Text="WARN" FontSize="11" Foreground="#e3b341" />
+            </Button>
+            <Button Classes="gh-ghost" Padding="7,2" Command="{Binding SetLogFilterCommand}" CommandParameter="ERROR">
+              <TextBlock Text="ERROR" FontSize="11" Foreground="#f85149" />
+            </Button>
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,10,0">
+            <TextBlock Text="Secrets auto-redacted" FontSize="11" Foreground="#7d8590" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <Button Classes="gh-ghost" Padding="6,3" Command="{Binding CopyLogsCommand}" IsVisible="{Binding IsLogsPanelOpen}" ToolTip.Tip="Copy visible logs">
+              <ctrl:SvgIcon IconName="copy" Width="13" Height="13" Foreground="#8b949e" />
+            </Button>
+            <Button Classes="gh-ghost" Padding="6,3" Command="{Binding ClearLogsCommand}" IsVisible="{Binding IsLogsPanelOpen}" ToolTip.Tip="Clear live log buffer">
+              <ctrl:SvgIcon IconName="delete" Width="13" Height="13" Foreground="#f85149" />
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <!-- Collapsible Logs Body -->
+        <Border IsVisible="{Binding IsLogsPanelOpen}" Height="185" Background="#010409" BorderBrush="#21262d" BorderThickness="0,1,0,0" Padding="10,6">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding VisibleLogs}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:LogItemViewModel">
+                  <Grid ColumnDefinitions="68,54,96,*" Margin="0,1">
+                    <TextBlock Grid.Column="0" Text="{Binding Timestamp}" FontSize="11.5" Foreground="#7d8590" />
+                    <TextBlock Grid.Column="1" Text="{Binding Level}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding LevelColor}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Category}" FontSize="11.5" Foreground="#bc8cff" TextTrimming="CharacterEllipsis" />
+                    <SelectableTextBlock Grid.Column="3" Text="{Binding Message}" FontSize="11.5" Foreground="#e6edf3" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </StackPanel>
+    </Border>
+
+    <!-- ==================== IN-APP FLOATING TOAST OVERLAY ==================== -->
+    <ItemsControl Grid.Row="1"
+                  ItemsSource="{Binding Toasts}"
+                  HorizontalAlignment="Right"
+                  VerticalAlignment="Bottom"
+                  Margin="0,0,18,16"
+                  MaxWidth="420">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ToastNotification">
+          <Border Background="#161b22"
+                  BorderBrush="{Binding AccentColor}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  Padding="12,9"
+                  Margin="0,6,0,0"
+                  BoxShadow="0 8 24 0 #99000000">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <ctrl:SvgIcon Grid.Column="0" IconName="{Binding IconName}" Width="15" Height="15" Foreground="{Binding AccentColor}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Message}" FontSize="12" Foreground="#e6edf3" TextWrapping="Wrap" VerticalAlignment="Center" />
+              <Button Grid.Column="2" Classes="gh-ghost" Padding="3"
+                      Command="{Binding DismissCommand}"
+                      ToolTip.Tip="Dismiss notification">
+                <ctrl:SvgIcon IconName="close" Width="12" Height="12" Foreground="#8b949e" />
+              </Button>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- ==================== ABOUT & PORTABLE UPDATER MODAL ==================== -->
+    <Grid Grid.Row="0" Grid.RowSpan="3"
+          IsVisible="{Binding IsAboutModalOpen}"
+          Background="#B3010409">
+      <Border Background="#161b22"
+              BorderBrush="#30363d"
+              BorderThickness="1"
+              CornerRadius="10"
+              Width="660"
+              MaxHeight="720"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              BoxShadow="0 16 48 0 #CC000000">
+        <Grid RowDefinitions="Auto,*,Auto">
+
+          <!-- Modal Header -->
+          <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="20,18,16,14">
+            <Image Grid.Column="0" Source="avares://GoogleMCP/Assets/appicon.png" Width="44" Height="44" Margin="0,0,14,0" />
+            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="GoogleMCP" FontSize="18" FontWeight="Bold" Foreground="#e6edf3" />
+                <Border Background="#1F2f81f7" BorderBrush="#30363d" BorderThickness="1" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding AppVersionBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#58a6ff" />
+                </Border>
+              </StackPanel>
+              <TextBlock Text="Portable Google Workspace MCP Aggregator Companion • .NET 10 + Avalonia 12"
+                         FontSize="11.5" Foreground="#8b949e" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="gh-ghost" Padding="6" VerticalAlignment="Top" Command="{Binding CloseAboutModalCommand}" ToolTip.Tip="Close About">
+              <ctrl:SvgIcon IconName="close" Width="14" Height="14" Foreground="#8b949e" />
+            </Button>
+          </Grid>
+
+          <!-- Modal Body -->
+          <ScrollViewer Grid.Row="1" Padding="20,0,20,16">
+            <StackPanel Spacing="14">
+
+              <!-- Application Update Card -->
+              <Border Background="#0d1117" BorderBrush="#30363d" BorderThickness="1" CornerRadius="8" Padding="14">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <ctrl:SvgIcon IconName="download" Width="15" Height="15" Foreground="#58a6ff" VerticalAlignment="Center" />
+                      <TextBlock Text="Application Update" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding CheckUpdatesOnStartup}" Content="Auto-check on startup" FontSize="11.5" VerticalAlignment="Center" />
+                  </Grid>
+                  <TextBlock Text="{Binding UpdateStatusText}" FontSize="12" Foreground="#8b949e" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding CheckForUpdatesCommand}" IsEnabled="{Binding !IsCheckingUpdates}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ctrl:SvgIcon IconName="refresh" Width="13" Height="13" Foreground="#58a6ff" />
+                        <TextBlock Text="Check Updates" FontSize="12" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="gh-success"
+                            IsVisible="{Binding HasUpdateAvailable}"
+                            IsEnabled="{Binding !IsDownloadingUpdate}"
+                            Command="{Binding RequestDownloadAndApplyUpdateCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ctrl:SvgIcon IconName="download" Width="13" Height="13" Foreground="#ffffff" />
+                        <TextBlock Text="Download &amp; Restart" FontSize="12" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Metadata Key-Value Table (Zero Underlines) -->
+              <Border Background="#0d1117" BorderBrush="#30363d" BorderThickness="1" CornerRadius="8" Padding="14">
+                <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="7" ColumnSpacing="12">
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="Version" FontSize="12" Foreground="#7d8590" />
+                  <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AppVersion}" FontSize="12" Foreground="#e6edf3" />
+
+                  <TextBlock Grid.Row="1" Grid.Column="0" Text="Developer" FontSize="12" Foreground="#7d8590" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="Aozora Kenzu" FontSize="12" Foreground="#e6edf3" />
+
+                  <TextBlock Grid.Row="2" Grid.Column="0" Text="Organization" FontSize="12" Foreground="#7d8590" />
+                  <TextBlock Grid.Row="2" Grid.Column="1" Text="AKZ Team" FontSize="12" Foreground="#e6edf3" />
+
+                  <TextBlock Grid.Row="3" Grid.Column="0" Text="Email" FontSize="12" Foreground="#7d8590" />
+                  <Button Grid.Row="3" Grid.Column="1" Classes="gh-link" Command="{Binding OpenExternalUrlCommand}" CommandParameter="mailto:aozora@botsec.dev">
+                    <TextBlock Text="aozora@botsec.dev" FontSize="12" Foreground="#58a6ff" />
+                  </Button>
+
+                  <TextBlock Grid.Row="4" Grid.Column="0" Text="Website" FontSize="12" Foreground="#7d8590" />
+                  <Button Grid.Row="4" Grid.Column="1" Classes="gh-link" Command="{Binding OpenExternalUrlCommand}" CommandParameter="https://botsec.dev">
+                    <TextBlock Text="https://botsec.dev" FontSize="12" Foreground="#58a6ff" />
+                  </Button>
+
+                  <TextBlock Grid.Row="5" Grid.Column="0" Text="Telegram" FontSize="12" Foreground="#7d8590" />
+                  <Button Grid.Row="5" Grid.Column="1" Classes="gh-link" Command="{Binding OpenExternalUrlCommand}" CommandParameter="https://t.me/AozoraKZ">
+                    <TextBlock Text="@AozoraKZ" FontSize="12" Foreground="#58a6ff" />
+                  </Button>
+
+                  <TextBlock Grid.Row="6" Grid.Column="0" Text="GitHub" FontSize="12" Foreground="#7d8590" />
+                  <Button Grid.Row="6" Grid.Column="1" Classes="gh-link" Command="{Binding OpenExternalUrlCommand}" CommandParameter="https://github.com/aozora-kenzu/Google-MCP">
+                    <TextBlock Text="https://github.com/aozora-kenzu/Google-MCP" FontSize="12" Foreground="#58a6ff" />
+                  </Button>
+
+                  <TextBlock Grid.Row="7" Grid.Column="0" Text="Donate" FontSize="12" Foreground="#7d8590" />
+                  <Button Grid.Row="7" Grid.Column="1" Classes="gh-link" Command="{Binding OpenExternalUrlCommand}" CommandParameter="https://sociabuzz.com/akz_team/tribe">
+                    <TextBlock Text="https://sociabuzz.com/akz_team/tribe" FontSize="12" Foreground="#3fb950" />
+                  </Button>
+
+                  <TextBlock Grid.Row="8" Grid.Column="0" Text="License" FontSize="12" Foreground="#7d8590" />
+                  <TextBlock Grid.Row="8" Grid.Column="1" Text="MIT License (Copyright © 2026 Aozora Kenzu / AKZ Team)" FontSize="12" Foreground="#e6edf3" TextWrapping="Wrap" />
+
+                  <TextBlock Grid.Row="9" Grid.Column="0" Text="Stack" FontSize="12" Foreground="#7d8590" />
+                  <TextBlock Grid.Row="9" Grid.Column="1" Text=".NET 10, Avalonia UI 12.2, CommunityToolkit.Mvvm, Windows DPAPI" FontSize="12" Foreground="#e6edf3" TextWrapping="Wrap" />
+
+                  <TextBlock Grid.Row="10" Grid.Column="0" Text="App Folder" FontSize="12" Foreground="#7d8590" />
+                  <Button Grid.Row="10" Grid.Column="1" Classes="gh-link" Command="{Binding OpenFolderCommand}" CommandParameter="{Binding AppFolderPath}">
+                    <TextBlock Text="{Binding AppFolderPath}" FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </Button>
+
+                  <TextBlock Grid.Row="11" Grid.Column="0" Text="Data Folder" FontSize="12" Foreground="#7d8590" />
+                  <Button Grid.Row="11" Grid.Column="1" Classes="gh-link" Command="{Binding OpenFolderCommand}" CommandParameter="{Binding DataFolderPath}">
+                    <TextBlock Text="{Binding DataFolderPath}" FontSize="11.5" Foreground="#8b949e" TextWrapping="Wrap" />
+                  </Button>
+                </Grid>
+              </Border>
+
+              <!-- Unofficial Third-Party Disclaimer -->
+              <Border Background="#0d1117" BorderBrush="#21262d" BorderThickness="1" CornerRadius="6" Padding="12">
+                <TextBlock Text="Disclaimer: GoogleMCP is an independent, unofficial third-party desktop application developed by Aozora Kenzu / AKZ Team. It is not affiliated with, endorsed, sponsored, or officially supported by Google, Google Workspace, Google Cloud, or any related service providers. All trademarks belong to their respective owners."
+                           FontSize="11" Foreground="#7d8590" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- Bottom Action Buttons -->
+          <Border Grid.Row="2" BorderBrush="#30363d" BorderThickness="0,1,0,0" Padding="20,12">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                <Button Classes="gh-success" Command="{Binding OpenExternalUrlCommand}" CommandParameter="https://sociabuzz.com/akz_team/tribe">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:SvgIcon IconName="heart" Width="14" Height="14" Foreground="#ffffff" />
+                    <TextBlock Text="Donate via SociaBuzz" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding OpenExternalUrlCommand}" CommandParameter="https://github.com/aozora-kenzu">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:SvgIcon IconName="github" Width="14" Height="14" Foreground="#e6edf3" />
+                    <TextBlock Text="GitHub Profile" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding OpenExternalUrlCommand}" CommandParameter="https://t.me/AozoraKZ">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:SvgIcon IconName="telegram" Width="14" Height="14" Foreground="#58a6ff" />
+                    <TextBlock Text="Telegram" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+              <Button Grid.Column="1" Command="{Binding CloseAboutModalCommand}">
+                <TextBlock Text="Close" />
+              </Button>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- ==================== CUSTOM CONFIRMATION MODAL (ZERO OS MESSAGEBOX) ==================== -->
+    <Grid Grid.Row="0" Grid.RowSpan="3"
+          IsVisible="{Binding IsConfirmModalOpen}"
+          Background="#B3010409">
+      <Border Background="#161b22"
+              BorderBrush="#30363d"
+              BorderThickness="1"
+              CornerRadius="10"
+              Width="480"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Padding="20"
+              BoxShadow="0 16 48 0 #CC000000">
+        <StackPanel Spacing="14">
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <ctrl:SvgIcon IconName="alert" Width="18" Height="18" Foreground="#f85149" IsVisible="{Binding ConfirmIsDestructive}" />
+            <ctrl:SvgIcon IconName="info" Width="18" Height="18" Foreground="#58a6ff" IsVisible="{Binding !ConfirmIsDestructive}" />
+            <TextBlock Text="{Binding ConfirmTitle}" FontSize="15" FontWeight="Bold" Foreground="#e6edf3" />
+          </StackPanel>
+
+          <TextBlock Text="{Binding ConfirmMessage}" FontSize="12.5" Foreground="#8b949e" TextWrapping="Wrap" LineHeight="19" />
+
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,6,0,0">
+            <Button Command="{Binding CancelConfirmModalCommand}">
+              <TextBlock Text="Cancel" />
+            </Button>
+            <Button Classes="gh-danger"
+                    IsVisible="{Binding ConfirmIsDestructive}"
+                    Command="{Binding AcceptConfirmModalCommand}">
+              <TextBlock Text="{Binding ConfirmButtonText}" />
+            </Button>
+            <Button Classes="gh-primary"
+                    IsVisible="{Binding !ConfirmIsDestructive}"
+                    Command="{Binding AcceptConfirmModalCommand}">
+              <TextBlock Text="{Binding ConfirmButtonText}" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+  </Grid>
+</Window>
