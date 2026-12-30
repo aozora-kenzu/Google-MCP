@@ -121,7 +121,7 @@ GoogleMCP.slnx
 - **Developer:** Aozora Kenzu
 - **Organization:** AKZ Team
 - **Email:** [aozora@botsec.dev](mailto:aozora@botsec.dev)
-- **Website:** [https://botsec.dev](https://botsec.dev)
+- **Website:** [https://akzhub.dev](https://akzhub.dev)
 - **Telegram:** [@AozoraKZ](https://t.me/AozoraKZ)
 - **Repository:** [https://github.com/aozora-kenzu/Google-MCP](https://github.com/aozora-kenzu/Google-MCP)
 - **Donate:** [Support via SociaBuzz](https://sociabuzz.com/akz_team/tribe)
