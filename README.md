@@ -26,6 +26,7 @@
   <a href="mailto:aozora@botsec.dev"><img src="https://badges.botsec.dev/badge/Email-D14836?logo=gmail&amp;logoColor=white" alt="Email" /></a>
   <a href="https://akzhub.dev"><img src="https://badges.botsec.dev/badge/Website-58a6ff?logo=googlechrome&amp;logoColor=white" alt="Website" /></a>
   <a href="https://sociabuzz.com/akz_team/tribe"><img src="https://badges.botsec.dev/badge/Donate-SociaBuzz-7ACA41?logo=githubsponsors&amp;logoColor=white" alt="Donate on SociaBuzz" /></a>
+  <a href="https://m8ven.ai/mcp/aozora-kenzu/google-mcp?s=readme"><img src="https://m8ven.ai/badge/mcp/aozora-kenzu/google-mcp" alt="M8ven Score" /></a>
 </p>
 
 <p align="center">
