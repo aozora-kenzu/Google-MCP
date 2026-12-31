@@ -74,7 +74,7 @@ public sealed record GoogleProductDefinition(
     string McpServiceHint,
     IReadOnlyList<string> Scopes);
 
-// Katalog 9 produk Google Workspace beserta scope OAuth kanoniknya
+// Katalog 10 produk Google (9 Workspace + Search Console native) beserta scope OAuth kanoniknya
 public static class GoogleProductCatalog
 {
     public const string ScopePrefix = "https://www.googleapis.com/";
@@ -208,6 +208,18 @@ public static class GoogleProductCatalog
                 "https://www.googleapis.com/auth/directory.readonly",
                 "https://www.googleapis.com/auth/userinfo.profile",
                 "https://www.googleapis.com/auth/contacts.readonly"
+            ]),
+        new(
+            Id: "searchconsole",
+            Label: "Search Console",
+            NamespacePrefix: "searchconsole_*",
+            IconName: "globe",
+            Description: "Read Search Console properties, performance, sitemaps, and URL inspection.",
+            GoogleCloudApiName: "Google Search Console API",
+            McpServiceHint: "searchconsole.googleapis.com",
+            Scopes:
+            [
+                "https://www.googleapis.com/auth/webmasters.readonly"
             ])
     ];
 

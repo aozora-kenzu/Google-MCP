@@ -4,7 +4,7 @@ using GoogleMCP.Core.Models;
 
 namespace GoogleMCP.App.ViewModels;
 
-// Model item pilihan 9 produk Google Workspace pada layar Overview & OAuth Setup
+// Model item pilihan 10 produk Google pada layar Overview & OAuth Setup
 public sealed partial class ProductSelectionItem : ObservableObject
 {
     public string Id { get; }

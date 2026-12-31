@@ -2,7 +2,7 @@
   <img src="src/GoogleMCP.App/Assets/appicon.png" width="96" alt="GoogleMCP Icon" />
 </p>
 
-<h1 align="center">GoogleMCP v1 (v1.0.0)</h1>
+<h1 align="center">GoogleMCP v1 (v1.0.1)</h1>
 
 <p align="center">
   Portable Windows desktop companion &amp; BYO OAuth 2.0 PKCE setup client for the all-in-one Google Workspace MCP Aggregator — built with .NET 10, Avalonia UI 12, and CommunityToolkit.Mvvm.
@@ -34,14 +34,14 @@
 
 ## Overview
 
-**GoogleMCP** is a 100% portable, single-file Windows desktop companion application for the **Google Workspace MCP Aggregator** (`https://google-mcp.botsec.dev`). It lets you register or recover your server account, provision your own Google Cloud OAuth 2.0 client (BYO OAuth), select any combination of 9 Google Workspace products, complete local OAuth 2.0 PKCE (`S256`) loopback sign-in without administrator privileges, test the unified `/mcp` JSON-RPC 2.0 endpoint directly, and copy ready-to-paste snippets for AI clients. Once provisioned, your `/mcp` endpoint stays online 24/7 on the server even when **GoogleMCP** is closed.
+**GoogleMCP** is a 100% portable, single-file Windows desktop companion application for the **Google Workspace MCP Aggregator** (`https://google-mcp.botsec.dev`). It lets you register or recover your server account, provision your own Google Cloud OAuth 2.0 client (BYO OAuth), select any combination of 10 Google products (9 Workspace + Search Console), complete local OAuth 2.0 PKCE (`S256`) loopback sign-in without administrator privileges, test the unified `/mcp` JSON-RPC 2.0 endpoint directly, and copy ready-to-paste snippets for AI clients. Once provisioned, your `/mcp` endpoint stays online 24/7 on the server even when **GoogleMCP** is closed.
 
 > [!IMPORTANT]
 > **Unofficial Client Disclaimer:** **GoogleMCP** is an independent, unofficial third-party desktop application developed by Aozora Kenzu / AKZ Team. It is **not affiliated with, endorsed, sponsored, or officially supported by** Google, Google Workspace, Google Cloud, or any related service providers. All trademarks belong to their respective owners.
 
 ## Screenshots
 
-| Overview & 9-Product Matrix | Account & One-Time API Key |
+| Overview & 10-Product Matrix | Account & One-Time API Key |
 | :---: | :---: |
 | ![Overview Workspace](docs/screenshots/hero-overview.png) | ![Account & API Key](docs/screenshots/account-apikey.png) |
 | **BYO Google OAuth & Products** | **MCP JSON-RPC Endpoint Tester** |
@@ -51,7 +51,7 @@
 
 - **Full Google MCP Aggregator Provisioning:** Supports `POST /api/register`, `POST /api/login` (record recovery on a new PC), `POST /api/apikey/rotate`, `PUT /api/credentials` (with optional secret preservation), `PUT /api/tokens`, `GET /api/status`, `DELETE /api/credentials`, `GET /api/health`, and `GET /`.
 - **Zero-UAC Local OAuth 2.0 PKCE (`S256`) Loopback:** Runs a pure `TcpListener` loopback HTTP callback (`http://127.0.0.1:8765/callback` by default, configurable) so Windows never prompts for UAC elevation or `netsh` URL ACL reservations.
-- **9 Unified Google Workspace Namespaces:** Select any subset of `drive` (`drive_*`), `gmail` (`gmail_*`), `docs` (`docs_*`), `sheets` (`sheets_*`), `slides` (`slides_*`), `calendar` (`calendar_*`), `chat` (`chat_*`), `tasks` (`tasks_*`), and `people` (`people_*`) with automatic deduplicated scope calculation.
+- **10 Unified Google Namespaces:** Select any subset of `drive` (`drive_*`), `gmail` (`gmail_*`), `docs` (`docs_*`), `sheets` (`sheets_*`), `slides` (`slides_*`), `calendar` (`calendar_*`), `chat` (`chat_*`), `tasks` (`tasks_*`), `people` (`people_*`), and `searchconsole` (`searchconsole_*`, read-only Search Console API via the aggregator) with automatic deduplicated scope calculation.
 - **Built-in MCP JSON-RPC 2.0 & SSE Tester:** Execute `initialize`, `ping`, `tools/list`, and interactive `tools/call` against `/mcp`, decoding both `application/json` and `text/event-stream` (SSE Streamable HTTP) responses while clearly surfacing Google MCP form elicitation payloads.
 - **Hardened Portable Security & UX:** Strictly styled in **GitHub Dark** with embedded **Ioskeley Mono** typography and 48 embedded **Hugeicons** SVGs, DPAPI (`CurrentUser`) local secret encryption, automatic log secret redaction (`gmcp_*`, Google OAuth tokens, Bearer headers), single-instance named Mutex guard, `ForceSmoothAnimations` override, and SHA-256 verified GitHub Releases self-updater.
 
@@ -67,7 +67,7 @@
 
 ## Portable Setup & Directory Layout
 
-Download `GoogleMCP.exe` (or extract `GoogleMCP-v1.0.0-win-x64-portable.zip`) into any writable folder and run it directly — no installer, no Registry entries, and no `%AppData%` writes:
+Download `GoogleMCP.exe` (or extract `GoogleMCP-v1.0.1-win-x64-portable.zip`) into any writable folder and run it directly — no installer, no Registry entries, and no `%AppData%` writes:
 
 ```text
 GoogleMCP/
@@ -104,7 +104,7 @@ To regenerate the programmatic GitHub Dark application icons (`appicon.png` and 
 ```text
 GoogleMCP.slnx
 |-- src/
-|   |-- GoogleMCP.Core/       (Models, 9-product catalog, REST API client, PKCE TcpListener OAuth, MCP JSON/SSE client, DPAPI, SecretRedactor, SingleInstanceGuard, WindowState, GitHubUpdateService)
+|   |-- GoogleMCP.Core/       (Models, 10-product catalog, REST API client, PKCE TcpListener OAuth, MCP JSON/SSE client, DPAPI, SecretRedactor, SingleInstanceGuard, WindowState, GitHubUpdateService)
 |   `-- GoogleMCP.App/        (Avalonia UI 12 desktop client, CommunityToolkit.Mvvm ViewModels, GitHub Dark theme, SvgIcon renderer, embedded IoskeleyMono & Hugeicons)
 |-- tests/
 |   `-- GoogleMCP.Core.Tests/ (xUnit unit tests covering DPAPI, redaction, OAuth PKCE, REST API, MCP JSON/SSE, config snippets, updater)

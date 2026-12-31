@@ -27,11 +27,11 @@ public sealed class ProtocolAndOAuthTests : IDisposable
     }
 
     [Fact]
-    public void GoogleProductCatalog_HasAllNineProducts_AndDeduplicatesSharedScopes()
+    public void GoogleProductCatalog_HasAllTenProducts_AndDeduplicatesSharedScopes()
     {
-        Assert.Equal(9, GoogleProductCatalog.All.Count);
+        Assert.Equal(10, GoogleProductCatalog.All.Count);
         var ids = GoogleProductCatalog.All.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var expected in new[] { "drive", "gmail", "docs", "sheets", "slides", "calendar", "chat", "tasks", "people" })
+        foreach (var expected in new[] { "drive", "gmail", "docs", "sheets", "slides", "calendar", "chat", "tasks", "people", "searchconsole" })
         {
             Assert.Contains(expected, ids);
         }
@@ -42,6 +42,8 @@ public sealed class ProtocolAndOAuthTests : IDisposable
         Assert.Contains("https://www.googleapis.com/auth/drive.readonly", scopes);
         Assert.Contains("https://www.googleapis.com/auth/documents", scopes);
         Assert.Contains("https://www.googleapis.com/auth/spreadsheets", scopes);
+        Assert.Contains("https://www.googleapis.com/auth/webmasters.readonly",
+            GoogleProductCatalog.CollectScopes(["searchconsole"]));
     }
 
     [Fact]
